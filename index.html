@@ -511,7 +511,7 @@
       </div>
       <div class="tools">
         <button class="circle" id="sound" aria-label="提示音" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#volume"/></svg></button>
-        <button class="circle" id="theme" aria-label="深色模式" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#moon"/></svg></button>
+        <button class="circle" id="theme" aria-label="切换到暗黑主题" title="切换到暗黑主题" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#moon"/></svg></button>
       </div>
     </header>
     <section class="card stats-card" aria-labelledby="statsTitle">
@@ -562,7 +562,7 @@
         </div>
         <div class="controls">
           <button id="reset" class="circle" title="重置" aria-label="重置"><svg class="icon" aria-hidden="true"><use href="#resetIcon"/></svg></button>
-          <button id="play"><svg class="icon" aria-hidden="true"><use href="#start"/></svg><span>开始</span></button>
+          <button id="play" aria-keyshortcuts="Space"><svg class="icon" aria-hidden="true"><use href="#start"/></svg><span>开始</span></button>
           <button id="skip" class="circle" title="跳过" aria-label="跳过"><svg class="icon" aria-hidden="true"><use href="#skipIcon"/></svg></button>
         </div>
       </section>
@@ -770,8 +770,10 @@
       }
       function preferences() {
         document.documentElement.dataset.theme = state.dark ? 'dark' : 'light';
+        const themeLabel = state.dark ? '切换到亮色主题' : '切换到暗黑主题';
         $('#theme').setAttribute('aria-pressed', state.dark);
-        $('#theme').title = state.dark ? '切换到浅色模式' : '切换到深色模式';
+        $('#theme').setAttribute('aria-label', themeLabel);
+        $('#theme').title = themeLabel;
         $('#theme use').setAttribute('href', state.dark ? '#sun' : '#moon');
         $('#sound').setAttribute('aria-pressed', state.sound);
         $('#sound').title = state.sound ? '关闭提示音' : '开启提示音';
@@ -975,7 +977,7 @@
           if (button.dataset.mode !== state.timer.mode) setMode(button.dataset.mode);
         };
       }
-      $('#play').onclick = () => {
+      function toggleTimer() {
         const timer = state.timer;
         if (timer.end) {
           timer.remaining = remaining();
@@ -987,9 +989,30 @@
         }
         save();
         renderTimer();
-      };
+      }
+      $('#play').onclick = toggleTimer;
       $('#reset').onclick = () => setMode(state.timer.mode);
       $('#skip').onclick = () => advance(false);
+
+      function isTextEntry(target) {
+        if (!(target instanceof Element)) return false;
+        if (target.isContentEditable) return true;
+        if (target.closest('[contenteditable]:not([contenteditable="false"])')) return true;
+        if (target.tagName === 'TEXTAREA' || target.tagName === 'SELECT') return true;
+        if (target.tagName === 'INPUT') {
+          const type = (target.getAttribute('type') || 'text').toLowerCase();
+          return !['button', 'checkbox', 'color', 'file', 'image', 'radio', 'range', 'reset', 'submit'].includes(type);
+        }
+        return false;
+      }
+      document.addEventListener('keydown', event => {
+        if (event.code !== 'Space' && event.key !== ' ') return;
+        if (event.defaultPrevented || event.repeat || event.isComposing || event.keyCode === 229) return;
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (isTextEntry(event.target)) return;
+        event.preventDefault();
+        toggleTimer();
+      });
 
       function renderAll() {
         showDate();
